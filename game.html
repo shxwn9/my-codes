@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en-us">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+    <title>Car Game</title>
+    <style>
+      body {
+        font-family: 'Courier New', Courier, monospace;
+        margin: 0;
+        padding: 0;
+        background-color: #1a1a1a; /* Dark background behind the game */
+        height: 100vh;
+        overflow: hidden; /* Prevent scrollbars on the body */
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+      }
+
+      /* Hide elements we don't need for a text game */
+      .spinner, #status, #progress, #emscripten_logo, .emscripten_border, #controls {
+        display: none !important;
+      }
+
+      /* THE GAME SCREEN (Text Area) */
+      #output {
+        width: 95%;        /* Take up 95% of width */
+        height: 95vh;      /* Take up 95% of height */
+        margin: 0 auto;
+        display: block;
+        background-color: black;
+        color: #00ff00;    /* Hacker Green Text (Classic Terminal look) */
+        font-family: 'Consolas', 'Lucida Console', monospace;
+        font-size: 24px;   /* BIGGER TEXT = Better Resolution */
+        line-height: 24px; /* Tighter spacing for the map */
+        border: 4px solid #333;
+        outline: none;
+        resize: none;      /* User can't drag to resize */
+        border-radius: 8px;
+        box-shadow: 0 0 20px rgba(0,0,0,0.8);
+        padding: 20px;
+        box-sizing: border-box;
+      }
+    </style>
+  </head>
+  <body>
+
+    <canvas class="emscripten" id="canvas" oncontextmenu="event.preventDefault()" tabindex=-1 style="display:none;"></canvas>
+
+    <textarea id="output" rows="8" readonly></textarea>
+
+    <script type='text/javascript'>
+      var outputElement = document.getElementById('output');
+      if (outputElement) outputElement.value = ''; // clear browser cache
+
+      var Module = {
+        print: (function() {
+          var element = document.getElementById('output');
+          if (element) element.value = ''; // clear browser cache
+          return function(text) {
+            if (arguments.length > 1) text = Array.prototype.slice.call(arguments).join(' ');
+            
+            // Interpret ANSI Clear Screen code (\033[H\033[J)
+            // This stops the text box from scrolling down infinitely
+            if (text.includes("[H") || text.includes("[2J")) {
+                 element.value = text.replace(/\u001b\[H\u001b\[J/g, "")
+                                     .replace(/\u001b\[H/g, "") + "\n";
+            } else {
+                 element.value += text + "\n";
+            }
+            
+            // Auto-scroll to bottom (optional for this game type but good practice)
+            element.scrollTop = element.scrollHeight; 
+          };
+        })(),
+        canvas: document.getElementById('canvas'),
+        setStatus: function(text) {
+          if (!Module.setStatus.last) Module.setStatus.last = { time: Date.now(), text: '' };
+          if (text === Module.setStatus.last.text) return;
+          console.log(text); // Log status to console instead of showing on screen
+        },
+        totalDependencies: 0,
+        monitorRunDependencies: function(left) {
+          this.totalDependencies = Math.max(this.totalDependencies, left);
+        }
+      };
+      
+      // Auto-focus the game so keyboard works immediately
+      window.onload = function() {
+          document.getElementById('output').focus();
+          // Keep focus on the game even if user clicks away
+          document.getElementById('output').onblur = function() {
+              this.focus();
+          };
+      };
+    </script>
+    <script async type="text/javascript" src="game.js"></script>
+  </body>
+</html>
